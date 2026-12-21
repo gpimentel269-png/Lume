@@ -76,7 +76,11 @@ O workflow `.github/workflows/deploy-pages.yml` faz tudo automaticamente:
 1. No push para `main`, instala dependências e roda `npm run build` com `NEXT_PUBLIC_BASE_PATH=/<nome-do-repo>`;
 2. Publica o conteúdo de `out/` via `actions/deploy-pages`.
 
-Na primeira ativação, habilite **Settings → Pages → Source: GitHub Actions** (o workflow cuida disso quando existe permissão de admin).
+> **Configuração única (se o Pages ainda estiver no modo antigo "deploy from branch"):**
+> `Settings → Pages → Build and deployment → Source: "GitHub Actions"`.
+> Essa troca precisa ser feita uma vez pela interface (a API exige permissão de
+> administrador). Com a origem em "GitHub Actions", apenas o workflow acima
+> publica o site — o build legado por branch deixa de existir.
 
 ## Estrutura
 
