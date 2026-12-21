@@ -494,6 +494,44 @@ export function seedActivities(): Activity[] {
   ];
 }
 
+export function seedNotifications(): NotificationItem[] {
+  return [
+    {
+      id: 1,
+      category: "nova_atividade",
+      title: "Nova atividade: Prova de Banco de Dados — SQL Avançado",
+      message: "Prof. Ricardo Almeida publicou a avaliação para a turma 2º Ano A. Confira o conteúdo e planeje sua revisão.",
+      targetRole: "all",
+      className: "2º Ano A",
+      activityId: null,
+      read: false,
+      createdAt: new Date().toISOString(),
+    },
+    {
+      id: 2,
+      category: "concentracao",
+      title: "Alta concentração de atividades nesta semana",
+      message: "Foram identificadas múltiplas entregas de disciplinas diferentes nos próximos dias. Abra o Termômetro de Acúmulo para se organizar.",
+      targetRole: "all",
+      className: "2º Ano A",
+      activityId: null,
+      read: false,
+      createdAt: new Date().toISOString(),
+    },
+    {
+      id: 3,
+      category: "alteracao_prazo",
+      title: "Prazo atualizado: Trabalho Landing Page com React",
+      message: "Profa. Camila Duarte estendeu o horário de entrega até 23h00 para facilitar a organização da turma.",
+      targetRole: "student",
+      className: "2º Ano A",
+      activityId: null,
+      read: true,
+      createdAt: new Date().toISOString(),
+    },
+  ];
+}
+
 export function seedPlans(): StudyPlan[] {
   const now = new Date();
   const d = (offset: number) => toISODate(addDays(now, offset));

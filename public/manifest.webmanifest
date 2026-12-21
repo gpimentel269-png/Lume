@@ -1,0 +1,18 @@
+{
+  "name": "LUME — Sua rotina acadêmica mais leve",
+  "short_name": "LUME",
+  "description": "Organização acadêmica inteligente para estudantes e professores do SENAI.",
+  "id": "lume",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#060A1E",
+  "theme_color": "#060A1E",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

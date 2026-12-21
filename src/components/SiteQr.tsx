@@ -15,17 +15,20 @@ interface SiteQrProps {
  * (funciona em qualquer host: preview, produção ou localhost).
  */
 export function SiteQr({ className = "", title = "Acesse o LUME", subtitle }: SiteQrProps) {
-  const [origin, setOrigin] = useState("");
+  const [siteUrl, setSiteUrl] = useState("");
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    setOrigin(window.location.origin);
+    // Em project-pages (ex.: https://user.github.io/Lume/) o QR precisa incluir
+    // o basePath do repositório, não apenas a origem.
+    const bp = process.env.NEXT_PUBLIC_BASE_PATH || "";
+    setSiteUrl(`${window.location.origin}${bp}/`);
   }, []);
 
   const copyLink = async () => {
-    if (!origin) return;
+    if (!siteUrl) return;
     try {
-      await navigator.clipboard.writeText(origin);
+      await navigator.clipboard.writeText(siteUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2200);
     } catch {
@@ -38,10 +41,10 @@ export function SiteQr({ className = "", title = "Acesse o LUME", subtitle }: Si
       className={`glass rounded-3xl p-6 flex flex-col sm:flex-row items-center gap-6 ${className}`}
     >
       <div className="shrink-0">
-        {origin ? (
+        {siteUrl ? (
           <div className="bg-white rounded-2xl p-3 shadow-lg shadow-black/30">
             <QRCodeSVG
-              value={origin}
+              value={siteUrl}
               size={148}
               bgColor="#FFFFFF"
               fgColor="#0A0F2E"
@@ -66,11 +69,11 @@ export function SiteQr({ className = "", title = "Acesse o LUME", subtitle }: Si
 
         <div className="mt-4 flex items-center gap-2 bg-black/30 border border-white/10 rounded-full pl-4 pr-1.5 py-1.5 max-w-md mx-auto sm:mx-0">
           <span className="text-xs font-mono text-cyan-200 truncate flex-1">
-            {origin || "gerando endereço..."}
+            {siteUrl || "gerando endereço..."}
           </span>
           <button
             onClick={copyLink}
-            disabled={!origin}
+            disabled={!siteUrl}
             className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition disabled:opacity-40 ${
               copied
                 ? "bg-emerald-500/25 text-emerald-200"
@@ -82,9 +85,9 @@ export function SiteQr({ className = "", title = "Acesse o LUME", subtitle }: Si
           </button>
         </div>
 
-        {origin && (
+        {siteUrl && (
           <a
-            href={origin}
+            href={siteUrl}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 text-xs font-bold text-violet-300 hover:text-violet-200 mt-3 transition"
