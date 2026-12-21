@@ -3,12 +3,14 @@
 Plataforma inteligente de organização acadêmica para estudantes e professores do SENAI.
 Combate a procrastinação e previne o acúmulo de atividades, conectando estudantes e professores em um ambiente de organização compartilhada.
 
+**🚀 Site publicado no GitHub Pages (hospedagem pública):** a cada push na `main`, o GitHub Actions gera o build estático e publica automaticamente em `https://<seu-usuario>.github.io/Lume/`.
+
 ## Stack
 
-- **Next.js 16** (App Router, React 19, TypeScript)
+- **Next.js 16** (App Router, React 19, TypeScript) em modo **site 100% estático** (`output: "export"`)
 - **Tailwind CSS 4** (identidade visual azul-marinho, roxo, rosa e ciano)
-- **PostgreSQL + Drizzle ORM**
-- **lucide-react** (ícones minimalistas)
+- **Sem servidor próprio**: os dados vivem no navegador (localStorage) — a hospedagem pública do GitHub Pages atende a tudo
+- **lucide-react** (ícones minimalistas) + **qrcode.react** (QR Code de acesso)
 
 ## Funcionalidades
 
@@ -20,15 +22,25 @@ Combate a procrastinação e previne o acúmulo de atividades, conectando estuda
 - **Termômetro de Acúmulo**: concentração semanal de entregas (baixa/média/alta), alertas de períodos sobrecarregados e sugestões de organização — sem impor limites automáticos aos professores.
 - **Painel do Professor**: calendário compartilhado da turma, prazos de outras disciplinas, semanas com concentração de entregas e cadastro/edição/exclusão de atividades.
 - **Cadastro de Atividades**: nome, disciplina, descrição, turma, data de publicação e prazo, com consulta prévia aos prazos existentes antes de salvar.
-- **Assistente LUME IA**: organiza semana, identifica prioridades e divide tarefas em etapas com motor local de regras; estrutura pronta para integração futura com IA de leitura de avisos acadêmicos autorizados, sempre com confirmação do usuário.
+- **Assistente LUME IA**: organiza semana, identifica prioridades e divide tarefas em etapas com motor local de regras (roda 100% no navegador, sem servidor).
 - **Central de Notificações**: entregas próximas, novas atividades, alteração de prazos, lembretes e alertas de concentração, com preferências de WhatsApp (integração futura).
+- **Funciona no celular**: layout responsivo com navegação inferior, botão flutuante de criação e **instalação como app (PWA)** — adicione à tela de início pelo menu do navegador.
+
+## Onde os dados ficam?
+
+Como o site é estático (hospedado no Pages, um servidor público de arquivos), **não há banco de dados privado**:
+
+- As atividades, etapas, sessões de estudo, lembretes e notificações são persistidos no **localStorage do próprio dispositivo**;
+- Na primeira visita, o app preenche automaticamente os **dados de demonstração** (14 atividades nas turmas `2º Ano A` e `2º Ano B`, 6 sessões de estudo, 3 lembretes e 3 notificações);
+- Toda alteração (concluir tarefa, cadastrar atividade, dividir etapas...) é salva automaticamente no aparelho;
+- Use o botão **"Restaurar dados de demonstração"** no Perfil para voltar ao estado inicial;
+- Para sincronização multi-dispositivo em uma turma real, basta plugar um backend público (ex.: Supabase/Firebase) na camada `src/lib/store.ts` — as mesmas funções assíncronas já seguem o formato das antigas APIs REST.
 
 ## Como rodar localmente
 
 ### 1. Requisitos
 
 - Node.js 20 ou superior
-- PostgreSQL 14 ou superior rodando localmente
 
 ### 2. Instalar dependências
 
@@ -36,22 +48,7 @@ Combate a procrastinação e previne o acúmulo de atividades, conectando estuda
 npm install
 ```
 
-### 3. Configurar o banco
-
-Crie um arquivo `.env` na raiz do projeto:
-
-```env
-DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/app_db
-```
-
-Crie o banco (se ainda não existir) e aplique o esquema:
-
-```bash
-createdb app_db
-npx drizzle-kit push
-```
-
-### 4. Rodar em desenvolvimento
+### 3. Rodar em desenvolvimento
 
 ```bash
 npm run dev
@@ -59,43 +56,27 @@ npm run dev
 
 Abra http://localhost:3000
 
-### 5. Build de produção
+### 4. Build de produção (estático)
 
 ```bash
-npm run build
-npm run start
+npm run build          # gera o site em ./out
+npm run preview        # serve ./out localmente
 ```
 
-## Dados de demonstração
+Para simular a URL do GitHub Pages (com subpasta), gere com:
 
-O banco é populado automaticamente na primeira chamada das APIs (`/api/activities`, `/api/plans`, `/api/reminders`, `/api/notifications`) com:
-
-- 14 atividades distribuídas em várias semanas e nas turmas `2º Ano A` e `2º Ano B`
-- 6 sessões de estudo planejadas
-- 3 lembretes personalizados
-- 3 notificações iniciais
-
-Para resetar os dados de demonstração:
-
-```sql
-TRUNCATE TABLE activities, activity_steps, reminders, notifications RESTART IDENTITY;
+```bash
+NEXT_PUBLIC_BASE_PATH=/Lume npm run build
 ```
 
-## API
+## Deploy no GitHub Pages
 
-| Rota | Métodos | Descrição |
-|---|---|---|
-| `/api/activities` | GET, POST, PATCH, DELETE | Atividades (cadastro, edição de prazo, conclusão, exclusão) |
-| `/api/steps` | GET, POST, PATCH, DELETE | Etapas das atividades (dividir trabalhos grandes) |
-| `/api/plans` | GET, POST, PATCH, DELETE | Sessões do planejamento semanal |
-| `/api/reminders` | GET, POST, PATCH, DELETE | Lembretes personalizados |
-| `/api/notifications` | GET, POST, PATCH | Central de notificações |
-| `/api/ai/status` | GET | Informa se há integração externa de IA configurada |
-| `/api/health` | GET | Healthcheck |
+O workflow `.github/workflows/deploy-pages.yml` faz tudo automaticamente:
 
-## Variáveis de ambiente opcionais
+1. No push para `main`, instala dependências e roda `npm run build` com `NEXT_PUBLIC_BASE_PATH=/<nome-do-repo>`;
+2. Publica o conteúdo de `out/` via `actions/deploy-pages`.
 
-- `OPENAI_API_KEY`, `GEMINI_API_KEY` ou `ANTHROPIC_API_KEY`: quando presentes, `/api/ai/status` passa a reportar `configured: true`, deixando o Assistente LUME IA pronto para a integração real.
+Na primeira ativação, habilite **Settings → Pages → Source: GitHub Actions** (o workflow cuida disso quando existe permissão de admin).
 
 ## Estrutura
 
@@ -103,16 +84,17 @@ TRUNCATE TABLE activities, activity_steps, reminders, notifications RESTART IDEN
 src/
   app/
     page.tsx                 # aplicação principal (landing, autenticação e painéis)
-    layout.tsx, globals.css  # configuração visual e animações
-    api/                     # rotas REST
+    layout.tsx, globals.css  # configuração visual, PWA e animações
   components/                # LandingAuth, ActivityFormModal, ActivityDetailModal,
                              # SmartPlanningView, ThermometerView, TeacherViews,
-                             # LumeAssistantView, NotificationsDrawer, ui
-  db/
-    index.ts, schema.ts      # conexão e esquema Drizzle
+                             # LumeAssistantView, NotificationsDrawer, ui, SiteQr
   lib/
     data.ts                  # tipos, disciplinas, seeds e cálculos do Termômetro
+    store.ts                 # camada de dados no navegador (localStorage + seeds)
     ai-assistant.ts          # arquitetura do Assistente LUME IA
+public/
+  manifest.webmanifest       # PWA (instalação no celular)
+  icon-192/512, favicon...   # ícones do app
 ```
 
 ---

@@ -23,6 +23,7 @@ import {
   MessageCircle,
   Moon,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
   Thermometer,
@@ -69,6 +70,7 @@ import { LumeAssistantView } from "@/components/LumeAssistantView";
 import { NotificationsDrawer } from "@/components/NotificationsDrawer";
 import { SourceDownload } from "@/components/SourceDownload";
 import { SiteQr } from "@/components/SiteQr";
+import { store } from "@/lib/store";
 
 type View =
   | "inicio"
@@ -146,24 +148,13 @@ export default function Home() {
 
   const refreshAllData = useCallback(async () => {
     try {
-      const [actRes, planRes, remRes, notifRes] = await Promise.all([
-        fetch("/api/activities", { cache: "no-store" }),
-        fetch("/api/plans", { cache: "no-store" }),
-        fetch("/api/reminders", { cache: "no-store" }),
-        fetch("/api/notifications", { cache: "no-store" }),
-      ]);
-      const [actData, planData, remData, notifData] = await Promise.all([
-        actRes.json(),
-        planRes.json(),
-        remRes.json(),
-        notifRes.json(),
-      ]);
-      if (Array.isArray(actData) && actData.length) setActivities(actData);
-      if (Array.isArray(planData)) setPlans(planData);
-      if (Array.isArray(remData)) setReminders(remData);
-      if (Array.isArray(notifData)) setNotifications(notifData);
+      const data = await store.listAll();
+      setActivities(data.activities);
+      setPlans(data.plans);
+      setReminders(data.reminders);
+      setNotifications(data.notifications);
     } catch {
-      // Keep current state fallback if network hiccups
+      // Mantém o estado atual se o armazenamento local falhar
     }
   }, []);
 
@@ -299,24 +290,14 @@ export default function Home() {
     points: number;
   }) => {
     if (payload.id) {
-      const res = await fetch("/api/activities", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const updated = await res.json();
+      const updated = await store.updateActivity({ ...payload, id: payload.id });
       setActivities((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
       setEditingActivity(null);
       setShowActivityForm(false);
       await refreshAllData();
       showToast("Atividade atualizada e sincronizada com a turma!");
     } else {
-      const res = await fetch("/api/activities", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const created = await res.json();
+      const created = await store.createActivity(payload);
       setActivities((prev) => [...prev, created]);
       setShowActivityForm(false);
       await refreshAllData();
@@ -331,43 +312,30 @@ export default function Home() {
     setActivities((prev) =>
       prev.map((x) => (x.id === a.id ? { ...x, status: newStatus } : x))
     );
-    await fetch("/api/activities", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: a.id, status: newStatus }),
-    }).catch(() => {});
+    await store.updateActivity({ id: a.id, status: newStatus }).catch(() => {});
     showToast(newStatus === "concluida" ? "Atividade marcada como concluída!" : "Marcada como pendente");
   };
 
   const handleChangePriority = async (a: Activity, priority: Priority) => {
     setActivities((prev) => prev.map((x) => (x.id === a.id ? { ...x, priority } : x)));
-    await fetch("/api/activities", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: a.id, priority }),
-    }).catch(() => {});
+    await store.updateActivity({ id: a.id, priority }).catch(() => {});
     showToast(`Prioridade atualizada para ${priority === "media" ? "Média" : priority}`);
   };
 
   const handleDeleteActivity = async (id: number) => {
     setActivities((prev) => prev.filter((a) => a.id !== id));
     if (selectedActivityId === id) setSelectedActivityId(null);
-    await fetch("/api/activities", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    }).catch(() => {});
+    await store.deleteActivity(id).catch(() => {});
     showToast("Atividade removida");
   };
 
   // ---------- STEPS CRUD ----------
   const handleAddStep = async (activityId: number, title: string, dueDate?: string) => {
-    const res = await fetch("/api/steps", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ activityId, title, dueDate: dueDate || "" }),
+    const created = await store.addStep({
+      activityId,
+      title,
+      dueDate: dueDate || "",
     });
-    const created: ActivityStep = await res.json();
     setActivities((prev) =>
       prev.map((a) =>
         a.id === activityId ? { ...a, steps: [...(a.steps ?? []), created] } : a
@@ -380,12 +348,7 @@ export default function Home() {
     activityId: number,
     steps: { title: string; dueDate: string }[]
   ) => {
-    const res = await fetch("/api/steps", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ activityId, steps }),
-    });
-    const data = await res.json();
+    const data = await store.addStepsBulk({ activityId, steps });
     const created: ActivityStep[] = data.steps ?? [];
     setActivities((prev) =>
       prev.map((a) =>
@@ -407,11 +370,7 @@ export default function Home() {
           : a
       )
     );
-    await fetch("/api/steps", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: step.id, done: nextDone }),
-    }).catch(() => {});
+    await store.updateStep({ id: step.id, done: nextDone }).catch(() => {});
   };
 
   const handleDeleteStep = async (step: ActivityStep) => {
@@ -422,11 +381,7 @@ export default function Home() {
           : a
       )
     );
-    await fetch("/api/steps", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: step.id }),
-    }).catch(() => {});
+    await store.deleteStep(step.id).catch(() => {});
   };
 
   // ---------- STUDY PLANS CRUD ----------
@@ -439,12 +394,11 @@ export default function Home() {
     duration: number;
     type: string;
   }) => {
-    const res = await fetch("/api/plans", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    }).catch(() => null);
-    const created = res ? await res.json() : { id: Date.now(), ...data, done: false };
+    const created = await store.createPlan(data).catch(() => ({
+      id: Date.now(),
+      ...data,
+      done: false,
+    }));
     setPlans((prev) => [...prev, created]);
     setShowNewPlan(false);
     showToast("Sessão de estudo agendada!");
@@ -452,20 +406,12 @@ export default function Home() {
 
   const handleTogglePlan = async (p: StudyPlan) => {
     setPlans((prev) => prev.map((x) => (x.id === p.id ? { ...x, done: !x.done } : x)));
-    await fetch("/api/plans", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: p.id, done: !p.done }),
-    }).catch(() => {});
+    await store.updatePlan({ id: p.id, done: !p.done }).catch(() => {});
   };
 
   const handleDeletePlan = async (id: number) => {
     setPlans((prev) => prev.filter((p) => p.id !== id));
-    await fetch("/api/plans", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    }).catch(() => {});
+    await store.deletePlan(id).catch(() => {});
     showToast("Sessão removida");
   };
 
@@ -477,12 +423,7 @@ export default function Home() {
     leadTime: string;
     channel: "app" | "whatsapp_future" | "both";
   }) => {
-    const res = await fetch("/api/reminders", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    const created = await res.json();
+    const created = await store.createReminder(data);
     setReminders((prev) => [...prev, created]);
     await refreshAllData();
     showToast("Lembrete salvo e adicionado às notificações!");
@@ -490,40 +431,24 @@ export default function Home() {
 
   const handleToggleReminder = async (r: Reminder) => {
     setReminders((prev) => prev.map((x) => (x.id === r.id ? { ...x, active: !x.active } : x)));
-    await fetch("/api/reminders", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: r.id, active: !r.active }),
-    }).catch(() => {});
+    await store.updateReminder({ id: r.id, active: !r.active }).catch(() => {});
   };
 
   const handleDeleteReminder = async (id: number) => {
     setReminders((prev) => prev.filter((r) => r.id !== id));
-    await fetch("/api/reminders", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    }).catch(() => {});
+    await store.deleteReminder(id).catch(() => {});
     showToast("Lembrete removido");
   };
 
   // ---------- NOTIFICATIONS ----------
   const handleMarkNotificationRead = async (id: number) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
-    await fetch("/api/notifications", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, read: true }),
-    }).catch(() => {});
+    await store.markNotificationRead(id).catch(() => {});
   };
 
   const handleMarkAllNotificationsRead = async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-    await fetch("/api/notifications", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ markAllRead: true }),
-    }).catch(() => {});
+    await store.markAllNotificationsRead().catch(() => {});
     showToast("Notificações marcadas como lidas");
   };
 
@@ -2066,6 +1991,19 @@ export default function Home() {
                     variant="outline"
                     label="Baixar código-fonte do LUME (.zip)"
                   />
+
+                  <button
+                    onClick={async () => {
+                      await store.resetAll();
+                      await refreshAllData();
+                      setMood(null);
+                      setEnergy(7);
+                      showToast("Dados de demonstração restaurados neste dispositivo!");
+                    }}
+                    className="w-full py-3.5 rounded-full bg-white/10 border border-white/15 font-bold text-sm hover:bg-white/15 transition flex items-center justify-center gap-2"
+                  >
+                    <RefreshCw className="w-4 h-4" /> Restaurar dados de demonstração
+                  </button>
 
                   <button
                     onClick={() => {

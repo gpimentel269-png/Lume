@@ -57,7 +57,8 @@ export function SourceDownload({
         return;
       }
 
-      const res = await fetch("/downloads/lume-source.zip");
+      const bp = process.env.NEXT_PUBLIC_BASE_PATH || "";
+      const res = await fetch(`${bp}/downloads/lume-source.zip`);
       if (!res.ok) throw new Error(String(res.status));
       triggerDownload(await res.blob());
       setState("done");

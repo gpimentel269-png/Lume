@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Bot,
   CalendarPlus,
@@ -84,14 +84,8 @@ export function LumeAssistantView({
     },
   ]);
 
-  useEffect(() => {
-    fetch("/api/ai/status")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d && typeof d.configured === "boolean") setStatus(d);
-      })
-      .catch(() => {});
-  }, []);
+  // Site estático: o assistente opera com o motor local de regras,
+  // sem depender de rota de servidor para verificar integração externa.
 
   const ranked = useMemo(() => rankPriorities(activities), [activities]);
   const weeklySlots = useMemo(() => buildWeeklyOrganization(activities), [activities]);
