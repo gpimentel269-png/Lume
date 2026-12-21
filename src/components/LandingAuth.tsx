@@ -367,9 +367,9 @@ export function LandingAuth({ activities, onLogin }: LandingAuthProps) {
               </div>
               <h3 className="font-display font-extrabold text-xl">Leve o LUME com você</h3>
               <p className="text-sm text-white/60 mt-1 leading-relaxed">
-                Pacote completo do código-fonte (Next.js + TypeScript + Tailwind + Drizzle/PostgreSQL):
-                componentes, APIs, esquema do banco, seeds de demonstração e README com o passo a passo
-                de instalação.
+                Pacote completo do código-fonte (Next.js + TypeScript + Tailwind, site estático
+                pronto para o GitHub Pages): componentes, camada de dados no navegador, seeds de
+                demonstração e README com o passo a passo de instalação e deploy.
               </p>
               <ul className="mt-3 space-y-1.5 text-xs text-white/55">
                 <li>• Inclui <b className="text-white/80">todos</b> os arquivos de src/ e configurações</li>
